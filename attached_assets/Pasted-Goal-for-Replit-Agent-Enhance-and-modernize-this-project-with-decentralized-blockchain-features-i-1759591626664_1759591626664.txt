@@ -1,0 +1,121 @@
+Goal for Replit Agent:
+
+Enhance and modernize this project with decentralized blockchain features, improved UI, and user-specific functionality while keeping the stack free and locally runnable (no paid APIs or Replit dependencies).
+
+🧩 Core Enhancements to Implement:
+1️⃣ UI Overhaul (Figma Integration)
+
+Redesign the entire interface inspired by this Figma file:
+👉 Whitepace SaaS Landing Page – Figma
+
+Apply consistent spacing, typography, and component styles from that design.
+
+Use TailwindCSS with a default dark theme (darkMode: 'class').
+
+Ensure the design is responsive and accessible.
+
+2️⃣ User Roles & Isolation
+
+Implement two distinct user types:
+
+Prosumer: can create and list energy offers (kWh, price, availability).
+
+Consumer: can browse available offers and purchase energy.
+
+Keep both sections separate in the UI and logic.
+
+Each registered user must have isolated data:
+
+Individual wallet address
+
+Personal offers and transaction history
+
+No shared data across users
+
+3️⃣ User Registration & Wallet
+
+Fix any existing registration issues in the project.
+
+On registration, automatically generate a mock wallet address using a simple hash or Ethers.js.
+
+Display the wallet address on the dashboard.
+
+Use localStorage or IndexedDB to store user data (no backend or server DB).
+
+Ensure users remain logged in locally (session persistence).
+
+4️⃣ Dashboard Functionality
+
+Dashboard should dynamically display:
+
+⚡ Energy Generated (user input)
+
+💸 Energy Sold (based on transactions)
+
+💰 Total Earnings (sum of all confirmed sales)
+
+📊 Active Offers
+
+Add a chart/graph (using recharts or chart.js) visualizing:
+
+Energy sold over time
+
+Earnings trend
+
+All metrics and chart data should update in real time based on user actions (no dummy data).
+
+5️⃣ Market Section
+
+Show available energy offers posted by Prosumers.
+
+When a Consumer buys an offer:
+
+The system should notify the Prosumer of the purchase request.
+
+Store transaction details in localStorage under both users.
+
+6️⃣ Transaction Section
+
+Display all pending and completed transactions for each user.
+
+When the Prosumer confirms/validates an offer purchase:
+
+Notify the Consumer that their purchase is confirmed.
+
+Update both users’ transaction histories accordingly.
+
+7️⃣ Blockchain Integration (MetaMask / Ethers.js)
+
+Add a MetaMask connect button using ethers.js.
+
+Show the connected wallet address on the dashboard.
+
+Allow mock token transfers or simple “transaction confirmations” to simulate blockchain behavior (no real ETH required).
+
+Ensure all blockchain functions are client-side only and free to use.
+
+🎨 UI/UX Enhancements
+
+Use Tailwind components with:
+
+rounded-2xl, shadow-xl, gradients for cards
+
+Smooth transitions via Framer Motion
+
+Energy-themed accent colors (green/orange tones)
+
+Use dashboard widgets for metrics and charts.
+
+Maintain dark mode as the default.
+
+🚫 Restrictions
+
+❌ No paid APIs (e.g., OpenAI, Alchemy, Infura)
+
+❌ No Replit AI or cloud dependencies
+
+❌ No centralized backend
+
+✅ Fully client-side using localStorage or mock blockchain
+
+✅ Works offline and runs seamlessly on VS Code or Replit
