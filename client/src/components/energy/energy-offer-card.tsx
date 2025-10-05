@@ -4,7 +4,7 @@ import { Sun, Wind, Droplets, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import * as storage from "@/lib/localStorage";
-import type { EnergyOffer } from "@/lib/localStorage";
+import type { EnergyOffer } from "@shared/schema";
 
 interface EnergyOfferCardProps {
   offer: EnergyOffer;
