@@ -5,7 +5,8 @@ import {
   insertUserSchema, 
   insertEnergyOfferSchema, 
   insertEnergyTransactionSchema,
-  insertEnergyGenerationSchema
+  insertEnergyGenerationSchema,
+  insertNotificationSchema
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -348,6 +349,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/notifications", async (req, res) => {
+    try {
+      const notificationData = insertNotificationSchema.parse(req.body);
+      const notification = await storage.createNotification(notificationData);
+      res.json({ notification });
+    } catch (error) {
+      console.log("Create notification error:", error);
+      res.status(400).json({ message: "Invalid notification data", error });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

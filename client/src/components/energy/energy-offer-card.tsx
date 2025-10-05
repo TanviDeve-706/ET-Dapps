@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Sun, Wind, Droplets, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
-import * as storage from "@/lib/localStorage";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { EnergyOffer } from "@shared/schema";
 
 interface EnergyOfferCardProps {
@@ -31,6 +32,54 @@ export default function EnergyOfferCard({ offer }: EnergyOfferCardProps) {
   const Icon = energyTypeIcons[offer.energyType as keyof typeof energyTypeIcons] || Zap;
   const colorClass = energyTypeColors[offer.energyType as keyof typeof energyTypeColors] || "bg-gray-500";
 
+  const purchaseMutation = useMutation({
+    mutationFn: async () => {
+      const totalPrice = (parseFloat(offer.energyAmount) * parseFloat(offer.pricePerKwh)).toFixed(4);
+      
+      const transactionRes = await apiRequest('POST', '/api/transactions', {
+        offerId: offer.id,
+        buyerId: user!.id,
+        sellerId: offer.sellerId,
+        energyAmount: offer.energyAmount,
+        totalPrice,
+        status: 'pending',
+      });
+
+      await apiRequest('POST', '/api/notifications', {
+        userId: offer.sellerId,
+        type: 'purchase_request',
+        title: 'New Purchase Request',
+        message: `A buyer wants to purchase ${offer.energyAmount} kWh of your ${offer.energyType} energy for ${totalPrice} ETH.`,
+        transactionId: transactionRes.transaction.id,
+      });
+
+      await apiRequest('POST', '/api/notifications', {
+        userId: user!.id,
+        type: 'purchase_request',
+        title: 'Purchase Request Sent',
+        message: `Your request to purchase ${offer.energyAmount} kWh has been sent to the seller. Awaiting confirmation.`,
+        transactionId: transactionRes.transaction.id,
+      });
+
+      return transactionRes;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notifications', user?.id] });
+      toast({
+        title: "Purchase Request Sent",
+        description: "Your purchase request has been sent to the seller. Awaiting confirmation.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Purchase Failed",
+        description: error.message || "Failed to initiate energy purchase. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleBuyEnergy = () => {
     if (!user) {
       toast({
@@ -50,49 +99,7 @@ export default function EnergyOfferCard({ offer }: EnergyOfferCardProps) {
       return;
     }
 
-    try {
-      const totalPrice = (parseFloat(offer.energyAmount) * parseFloat(offer.pricePerKwh)).toString();
-
-      // Create transaction
-      const transaction = storage.createTransaction({
-        offerId: offer.id,
-        buyerId: user.id,
-        sellerId: offer.sellerId,
-        energyAmount: offer.energyAmount,
-        totalPrice,
-        transactionHash: null,
-        blockNumber: null,
-      });
-
-      // Create notification for seller
-      storage.createNotification({
-        userId: offer.sellerId,
-        type: 'purchase_request',
-        title: 'New Purchase Request',
-        message: `A buyer wants to purchase ${offer.energyAmount} kWh of your ${offer.energyType} energy for ${totalPrice} ETH.`,
-        transactionId: transaction.id,
-      });
-
-      // Create notification for buyer
-      storage.createNotification({
-        userId: user.id,
-        type: 'purchase_request',
-        title: 'Purchase Request Sent',
-        message: `Your request to purchase ${offer.energyAmount} kWh has been sent to the seller. Awaiting confirmation.`,
-        transactionId: transaction.id,
-      });
-
-      toast({
-        title: "Purchase Request Sent",
-        description: "Your purchase request has been sent to the seller. Awaiting confirmation.",
-      });
-    } catch (error: any) {
-      toast({
-        title: "Purchase Failed",
-        description: error.message || "Failed to initiate energy purchase. Please try again.",
-        variant: "destructive",
-      });
-    }
+    purchaseMutation.mutate();
   };
 
   return (
@@ -136,11 +143,11 @@ export default function EnergyOfferCard({ offer }: EnergyOfferCardProps) {
         </div>
         <Button 
           onClick={handleBuyEnergy}
-          disabled={!offer.isActive}
+          disabled={!offer.isActive || purchaseMutation.isPending}
           className="bg-primary text-primary-foreground hover:bg-primary/90"
           data-testid={`button-buy-energy-${offer.id}`}
         >
-          Buy Energy
+          {purchaseMutation.isPending ? 'Processing...' : 'Buy Energy'}
         </Button>
       </div>
     </div>
