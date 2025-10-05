@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { Plus } from "lucide-react";
 import { z } from "zod";
-import * as storage from "@/lib/localStorage";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const createOfferSchema = z.object({
   energyAmount: z.string().min(1, "Energy amount is required"),
@@ -25,10 +26,43 @@ export default function CreateOfferForm() {
     location: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { toast } = useToast();
   const { user } = useAuth();
+
+  const createOfferMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof createOfferSchema>) => {
+      return apiRequest('POST', '/api/energy/offers', {
+        sellerId: user!.id,
+        energyAmount: data.energyAmount,
+        pricePerKwh: data.pricePerKwh,
+        energyType: data.energyType,
+        location: data.location || null,
+        isActive: true,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/energy/offers'] });
+      toast({
+        title: "Offer Created",
+        description: "Your energy offer has been created successfully.",
+      });
+      setFormData({
+        energyAmount: "",
+        pricePerKwh: "",
+        energyType: "",
+        location: "",
+      });
+      setErrors({});
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Create Offer",
+        description: error.message || "There was an error creating your offer. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,30 +78,7 @@ export default function CreateOfferForm() {
 
     try {
       const validatedData = createOfferSchema.parse(formData);
-      setIsSubmitting(true);
-
-      storage.createEnergyOffer({
-        sellerId: user.id,
-        energyAmount: validatedData.energyAmount,
-        pricePerKwh: validatedData.pricePerKwh,
-        energyType: validatedData.energyType as 'solar' | 'wind' | 'hydro' | 'other',
-        location: validatedData.location || null,
-        contractAddress: null,
-        transactionHash: null,
-      });
-
-      toast({
-        title: "Offer Created",
-        description: "Your energy offer has been created successfully.",
-      });
-
-      setFormData({
-        energyAmount: "",
-        pricePerKwh: "",
-        energyType: "",
-        location: "",
-      });
-      setErrors({});
+      createOfferMutation.mutate(validatedData);
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
@@ -77,15 +88,7 @@ export default function CreateOfferForm() {
           }
         });
         setErrors(fieldErrors);
-      } else {
-        toast({
-          title: "Failed to Create Offer",
-          description: "There was an error creating your offer. Please try again.",
-          variant: "destructive",
-        });
       }
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -181,10 +184,10 @@ export default function CreateOfferForm() {
           <Button 
             type="submit" 
             className="w-full" 
-            disabled={isSubmitting}
+            disabled={createOfferMutation.isPending}
             data-testid="button-create-offer"
           >
-            {isSubmitting ? (
+            {createOfferMutation.isPending ? (
               "Creating..."
             ) : (
               <>
