@@ -4,6 +4,16 @@
 
 This is a blockchain-based peer-to-peer (P2P) energy trading platform that enables prosumers (producers and consumers) to trade renewable energy directly with other users. The application combines React frontend, Express backend, PostgreSQL database, and Ethereum smart contracts to create a decentralized energy marketplace where users can buy and sell energy from renewable sources like solar, wind, and hydro power.
 
+## Recent Changes
+
+### October 5, 2025
+- **Unified Data Flow**: Migrated all data operations from localStorage to PostgreSQL database via backend API
+- **Notification System**: Implemented fully functional notification system using backend API routes (no Replit dependencies)
+- **API Integration**: Updated CreateOfferForm, Dashboard, Marketplace, and EnergyOfferCard to use React Query mutations and API calls
+- **Database Connection**: Fixed SSL/TLS certificate issues by configuring NODE_TLS_REJECT_UNAUTHORIZED for development
+- **Type Safety**: Switched from neon-http to neon-serverless WebSocket driver for proper boolean and date type mapping
+- **Real-time Sync**: All offers, transactions, and notifications now sync across all users through shared database
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
