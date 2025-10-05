@@ -7,13 +7,20 @@ import TransactionHistory from "@/components/energy/transaction-history";
 import TransactionChart from "@/components/charts/transaction-chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { useEnergyOffers, useEnergyGeneration } from "@/hooks/use-local-data";
+import { useEnergyGeneration } from "@/hooks/use-local-data";
+import { useQuery } from "@tanstack/react-query";
+import type { EnergyOffer } from "@shared/schema";
 import * as storage from "@/lib/localStorage";
 
 export default function Dashboard() {
   const { user, updateUserType } = useAuth();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
-  const { offers, isLoading: offersLoading } = useEnergyOffers();
+  
+  const { data: offersData, isLoading: offersLoading } = useQuery<{ offers: EnergyOffer[] }>({
+    queryKey: ['/api/energy/offers'],
+  });
+  
+  const offers = offersData?.offers || [];
   const { generation, update } = useEnergyGeneration();
 
   // Initialize energy generation data for prosumers
